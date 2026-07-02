@@ -21,7 +21,7 @@ public class CycleDetector
         if (hasCycle)
         {
             path.add(target); // close the loop
-            System.out.println("🚨 Possible fraud ring detected: " + String.join(" -> ", path));
+            //System.out.println("🚨 Possible fraud ring detected: " + String.join(" -> ", path));
         }
 
         return hasCycle;
@@ -39,11 +39,11 @@ public class CycleDetector
 
         for (Transaction t : graph.getOrDefault(curr, Collections.emptyList()))
         {
-            if (!visited.contains(t.to))
+            if (!visited.contains(t.getTo()))
             {
                 path.add(curr);
 
-                if (dfs(t.to, target, graph, visited, path))
+                if (dfs(t.getTo(), target, graph, visited, path))
                 {
                     return true;
                 }

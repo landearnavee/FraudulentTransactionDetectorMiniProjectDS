@@ -24,7 +24,7 @@ public class SlidingWindow
         window.addLast(tx);
         List<Transaction> expired = new ArrayList<>();
 
-        while (!window.isEmpty() && tx.timestamp - window.peekFirst().timestamp > windowSizeMillis)
+        while (!window.isEmpty() && tx.getTimestamp() - window.peekFirst().getTimestamp() > windowSizeMillis)
         {
             expired.add(window.pollFirst());
         }

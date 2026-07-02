@@ -14,17 +14,17 @@ public class GraphManager
 
     public void addEdge(Transaction tx)
     {
-        graph.computeIfAbsent(tx.from, k -> new ArrayList<>()).add(tx);
+        graph.computeIfAbsent(tx.getFrom(), k -> new ArrayList<>()).add(tx);
     }
 
     public void removeEdge(Transaction tx)
     {
-        List<Transaction> edges = graph.get(tx.from);
+        List<Transaction> edges = graph.get(tx.getFrom());
         if (edges != null)
         {
             edges.remove(tx);
             if (edges.isEmpty())
-                graph.remove(tx.from); // clean empty entries
+                graph.remove(tx.getFrom()); // clean empty entries
         }
     }
 

@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.Queue;
 
+import manager.AlertManager;
 import model.Transaction;
 
 public class AnomalyDetector
@@ -18,12 +19,18 @@ public class AnomalyDetector
     HashMap<String,Double> averageAmount=new HashMap<>();
     HashMap<String,Queue<Long>> userTimestamps=new HashMap<>();
 
+    AlertManager alertManager;
+    public AnomalyDetector(AlertManager am)
+    {
+        alertManager=am;
+    }
+
     public void analyzeTransaction(Transaction tx)
     {
-        String user=tx.from;
+        String user=tx.getFrom();
 
         transactionCount.put(user,transactionCount.getOrDefault(user,0)+1);//increment transactioncount and overwrite or add it
-        totalAmount.put(user, totalAmount.getOrDefault(user,0.0)+tx.amount);//increment total amt and overwrite or add it
+        totalAmount.put(user, totalAmount.getOrDefault(user,0.0)+tx.getAmount());//increment total amt and overwrite or add it
 
         double avg=totalAmount.get(user)/transactionCount.get(user);//Recalc avg
         averageAmount.put(user, avg);//Update avg amt
@@ -36,7 +43,7 @@ public class AnomalyDetector
 
     public void removeOldTransaction(Transaction tx)
     {
-        String user=tx.from;
+        String user=tx.getFrom();
 
         if(!transactionCount.containsKey(user))//if user is not present in list then return
         {
@@ -44,7 +51,7 @@ public class AnomalyDetector
         }
 
         transactionCount.put(user, transactionCount.get(user)-1);//decrement transaction count of that user
-        totalAmount.put(user, totalAmount.get(user)-tx.amount);//update total amount 
+        totalAmount.put(user, totalAmount.get(user)-tx.getAmount());//update total amount 
 
         if(transactionCount.get(user)<=0)//if user has no transactions left
         {
@@ -67,16 +74,17 @@ public class AnomalyDetector
     void checkHighValue(Transaction tx)
     {
 
-        if(tx.amount>highValueLimit)
+        if(tx.getAmount()>highValueLimit)
         {
-            System.out.println("\nALERT! High Value Transaction from "+tx.from+" "+tx.amount);
+            //System.out.println("\nALERT! High Value Transaction from "+tx.from+" "+tx.amount);
+            alertManager.createAlert("HIGH VALUE TRANSACTION", "Amount "+tx.getAmount()+" exceeds allowed limit", tx);
         }
     }
 
     void checkRapidTransaction(Transaction tx)
     {
-        String user=tx.from;
-        long now=tx.timestamp;
+        String user=tx.getFrom();
+        long now=tx.getTimestamp();
 
         Queue<Long> q=userTimestamps.computeIfAbsent(user, k-> new LinkedList<>());
 
@@ -89,18 +97,20 @@ public class AnomalyDetector
 
         if(q.size()>rapid_tx_threshold)
         {
-            System.out.println("\nALERT! "+user+" made"+q.size()+" transactions made in 1 hour.");
+            //System.out.println("\nALERT! "+user+" made"+q.size()+" transactions made in 1 hour.");
+            alertManager.createAlert("RAPID TRANSACTION PATTERN", user+" made "+q.size()+" transactions in 1 hour", tx);
         }
     }
 
     void checkAmountSpike(Transaction tx)
     {
-        String user=tx.from;
+        String user=tx.getFrom();
         double avg=averageAmount.getOrDefault(user,0.0);
 
-        if(transactionCount.get(user)>=3 && avg>0 && tx.amount>spikeMultiplier*avg)//amt greater than 3 times avg transaction amt
+        if(transactionCount.get(user)>=3 && avg>0 && tx.getAmount()>spikeMultiplier*avg)//amt greater than 3 times avg transaction amt
         {
-            System.out.println("\nALERT! Unusual transaction amount from"+tx.from+" "+tx.amount);
+            //System.out.println("\nALERT! Unusual transaction amount from"+tx.from+" "+tx.amount);
+            alertManager.createAlert("AMOUNT SPIKE", "Transction amount is unusual compared to history", tx);
         }
     }
 
