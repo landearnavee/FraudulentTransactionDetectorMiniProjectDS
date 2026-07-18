@@ -24,6 +24,22 @@ public class Transaction
         this.amount = amount;
         this.timestamp = timestamp;
     }
+    public Transaction(int id, String from, String to, double amount, long timestamp)
+    {
+        this.id = id;
+        this.from = from;
+        this.to = to;
+        this.amount = amount;
+        this.timestamp = timestamp;
+
+        alerts = new ArrayList<>();
+
+        // Keep the counter ahead of the highest loaded ID
+        if(id >= counter)
+        {
+            counter = id + 1;
+        }
+    }
 
 
     public void addAlert(Alert a)

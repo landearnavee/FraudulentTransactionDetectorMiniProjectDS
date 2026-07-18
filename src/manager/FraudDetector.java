@@ -9,6 +9,8 @@ import ds.GraphManager;
 import ds.SlidingWindow;
 import model.Alert;
 import model.Transaction;
+import repository.TransactionRepository;
+import repository.AlertRepository;
 
 // Fraudulent Transaction Detector – combines sliding window, graph & cycle detection
 public class FraudDetector
@@ -19,22 +21,40 @@ public class FraudDetector
     private AnomalyDetector anomaly;
     private AlertManager alertManager;
     private List<Transaction> transactionHistory;
+    private TransactionRepository transactionRepository;
+    private AlertRepository alertRepository;
 
     public FraudDetector(long windowSizeMillis)
     {
         this.window = new SlidingWindow(windowSizeMillis);
         this.graph = new GraphManager();
         this.cycle = new CycleDetector();
-        this.alertManager=new AlertManager();
+        this.alertManager = new AlertManager();
         this.anomaly = new AnomalyDetector(alertManager);
-        this.transactionHistory = new ArrayList<>();
+
+        transactionRepository = new TransactionRepository();
+        alertRepository = new AlertRepository();
+
+        // Load previously saved transactions
+        this.transactionHistory = transactionRepository.loadTransactions();
+
+        // Attach alerts to transactions
+        alertRepository.loadAlerts(transactionHistory);
+
+        // Rebuild graph and sliding window
+        for(Transaction tx : transactionHistory)
+        {
+            graph.addEdge(tx);
+            window.add(tx);
+        }
     }
 
     public void addTransaction(Transaction tx)
     {
         //add transaction to permanent history
         transactionHistory.add(tx);
-
+        transactionRepository.saveTransaction(tx);
+        
         // Remove expired transactions from window, graph & Hashmap
         List<Transaction> expired = window.add(tx);
         for (Transaction old : expired)
@@ -58,6 +78,11 @@ public class FraudDetector
         {
             alertManager.createAlert("FRAUD RING DETECTED", "Suspicious money transfer cycle detected", tx);
         }
+
+        for(Alert alert : tx.getAlerts())
+        {
+            alertRepository.saveAlert(alert);
+        }
     }
 
 
@@ -68,6 +93,13 @@ public class FraudDetector
 
     public List<Alert> getAlerts()
     {
-        return alertManager.getAlerts();
+        List<Alert> allAlerts = new ArrayList<>();
+
+        for(Transaction tx : transactionHistory)
+        {
+            allAlerts.addAll(tx.getAlerts());
+        }
+
+        return allAlerts;
     }
 }

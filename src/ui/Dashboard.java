@@ -226,6 +226,7 @@ public class Dashboard extends JFrame
         JPanel statsPanel = new JPanel();
         statsPanel.add(totalTransactionsLabel);
         statsPanel.add(totalAlertsLabel);
+        add(statsPanel, BorderLayout.SOUTH);
 
         // =========================
         // Center Panel
@@ -266,6 +267,10 @@ public class Dashboard extends JFrame
         // Add center panel to frame
         add(centerPanel, BorderLayout.CENTER);
 
+        refreshTransactionTable();
+        refreshAlertTable();
+        refreshStatistics();
+        
         // Display the application window
         setVisible(true);
     }
